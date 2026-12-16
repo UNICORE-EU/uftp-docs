@@ -176,7 +176,7 @@ purposes.
 
 .. _uftpd-test-installation:
 
-|uftpd-server-img| UFTPD Installation using Test Certificates
+|uftpd-server-img| UFTPD Installation Using Test Certificates
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. |uftpd-server-img| image:: _static/uftpd-server-img.png
@@ -197,14 +197,14 @@ This section describes how to install the UFTPD server using the
    Check the file permissions. All files in the ``conf`` and ``lib``
    directories must be **readable** by the user specified as
    ``USER_NAME`` in :file:`conf/uftpd.conf`. The scripts in ``bin``
-   and all subdirectories must also be **executable** by this user.
+   must also be **executable** by this user.
 
    Ensure that a system user matching the configured ``USER_NAME``
    (for example, ``unicore``) exists. If necessary, edit the
    configuration to match your current system username.
 
 2. Configure :file:`conf/uftpd-ssl.conf` to use the provided
-   **test keystore and truststore**:
+   **test credentials and truststore**:
 
    .. code:: text
 
@@ -216,63 +216,56 @@ This section describes how to install the UFTPD server using the
    in the ``conf`` directory. If they are missing, download them from
    the source package available on
    `GitHub <https://github.com/UNICORE-EU/uftpd/releases>`__.
-   Unpack the ``.tar.gz`` or ``.zip`` package and check the ``test``
-   directory for the files.
+   Unpack the ``.tar.gz`` or ``.zip`` package and locate the files
+   in its ``test`` directory.
+   
+3. (Optional) Configure a fixed port range for data connections.
 
-3. Start the UFTPD server with **root** privileges.
+   To use a fixed port range, uncomment or add the following
+   environment variable in :file:`conf/uftpd-ssl.conf`:
 
-   **Option 1: Run directly with sudo**
+   .. code:: shell
+
+      export PORT_RANGE=64500:64999
+
+   This example configures the server to use ports 64500 through 64999
+   for data connections.
+
+4. Start the UFTPD server with **root** privileges.
 
    .. code:: console
 
-      sudo <uftpd-installation-dir>/bin/unicore-uftpd-start.sh
-
-   **Option 2: Switch to a root shell**
-
-   (Recommended if logging to stdout; see Step 5.)
-
-   .. code:: console
-
-      sudo su -
       cd <uftpd-installation-dir>
-      ./bin/unicore-uftpd-start.sh
+      sudo ./bin/unicore-uftpd-start.sh
 
-4. Verify the server status. You can check whether the server is
-   running by invoking the status script, which displays the current
-   status and PID:
-
+5. Verify the server status. From the installation directory, run
+   the status script to check whether the server is running and
+   display its current status and PID:
+   
    .. code:: console
 
       ./bin/unicore-uftpd-status.sh
 
-   If successful, the output will show:
+   If successful, the output should contain:
 
    ``UNICORE UFTPD running with PID xxxxxxx``.
 
-5. Logging (optional). Monitor the system logs to verify operation:
+6. Logging (optional).
+
+   Monitor the system logs to verify that the server is operating
+   correctly:
 
    .. code:: console
 
       sudo journalctl -f
 
-   * **For detailed debugging:** Set ``export LOG_VERBOSE=true`` in
-     :file:`conf/uftpd.conf`.
-
-   * **To print logs to stdout:** Set ``export LOG_SYSLOG=false`` in
-     :file:`conf/uftpd.conf`.
-
-   .. important::
-
-      If you disable syslog, the server might **fail to start** when
-      using ``sudo``. This is because the process switches to the
-      configured ``USER_NAME`` and may lose permission to write to
-      the root terminal's stdout. To fix this, start the server from
-      a real root shell (Option 2 in Step 3).
+   For detailed debugging, set ``export LOG_VERBOSE=true`` in
+   :file:`conf/uftpd.conf`.
 
 
 .. _authserver-test-installation:
 
-|auth-server-img| Auth Server Installation using Test Certificates
+|auth-server-img| Auth Server Installation Using Test Certificates
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. |auth-server-img| image:: _static/auth-server-img.png
@@ -290,10 +283,11 @@ using the **test** certificates included in the distribution package.
 
       tar -xvf unicore-authserver-<release>.tar.gz
 
-   Check the file permissions. All files must be **readable**,
-   and all subdirectories and scripts in the ``bin`` directory must
-   be **executable** by the user running the Auth server (for example,
-   the ``unicore`` user or your current account).
+   Check the file permissions. All configuration and library files
+   must be **readable** by the user (for example, ``unicore`` 
+   or your current account)running the Auth server.
+   The directories must be accessible, and all scripts in the
+   ``bin`` directory must be **executable** by this user.
 
 2. Configure :file:`conf/container.properties` to use the provided
    **test keystore and truststore**:
@@ -304,6 +298,9 @@ using the **test** certificates included in the distribution package.
       container.security.credential.password=the!auth
       container.security.truststore.directoryLocations.1=certs/trusted-certs/*.pem
 
+   Ensure that the ``auth.p12`` file and the trusted certificates
+   are present in the corresponding directories.
+   
    If your UFTPD server is running on a different host, configure
    the following setting in :file:`conf/container.properties` to
    specify the publicly accessible hostname or IP address of the
@@ -331,6 +328,7 @@ using the **test** certificates included in the distribution package.
 
    .. code:: console
 
+      cd <authserver-installation-dir>
       ./bin/unicore-authserver-start.sh
 
 5. Check the server status:
@@ -339,7 +337,7 @@ using the **test** certificates included in the distribution package.
 
       ./bin/unicore-authserver-status.sh
 
-   The output should show:
+   If successful, the output should contain:
 
    ``UNICORE service AUTHSERVER running with PID xxxxxx``.
 
@@ -391,10 +389,33 @@ package manager of your Linux distribution.
    :height: 32px
    :align: middle
 
-To verify that the installation was successful, run the functional
-and performance tests described in :ref:`uftpd_test`. These tests use
-the UFTP client to connect to the Auth server and the UFTPD server
-and verify authentication, file transfers, and performance.
+Use the UFTP client to run functional tests against the UFTPD server
+using various command-line options to verify correct operation.
+For example, if the Auth Server is running on local host (port 9000
+by default), you can use the UFTP client to check the authentication 
+and list the home directory using username/password authentication:
+
+.. code:: console
+
+   $ uftp info -u demouser:test123 https://localhost:9000/rest/auth/TEST
+
+   $ uftp ls -u demouser:test123 https://localhost:9000/rest/auth/TEST:
+
+Performance tests can also be performed using the UFTP client.
+
+For performance measurements, it is simplest to use ``/dev/null`` as
+the data sink and ``/dev/zero`` as the data source, as described in
+:ref:`performance testing <uftpc-performance>`.
+
+For example, the following command transfers 10 GB of zero-filled data
+from the remote server:
+
+.. code:: console
+
+   $ uftp cp -u demouser:test123 -B 0-10G -D \
+     https://localhost:9000/rest/auth/TEST:/dev/zero \
+     /dev/null
+
 
 
 |support-img| Troubleshooting
